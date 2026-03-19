@@ -1,0 +1,10 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+installer/output/*.exe
+installer/output/*.zip
+installer/output/*.7z
+installer/output/*.apk
+.env
+*.log

@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>AI Girlfriend - Mobile</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --primary: #007AFF;
+  --primary-hover: #5856D6;
+  --primary-light: rgba(0,122,255,0.12);
+  --bg: #FFFFFF;
+  --bg-secondary: #F5F5F5;
+  --bg-chat: #FFFFFF;
+  --text: #111111;
+  --text-secondary: #6E6E73;
+  --msg-ai: #F5F5F5;
+  --msg-user: #007AFF;
+  --border: #E5E5EA;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  max-width: 430px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+/* ===== 底部导航 ===== */
+.bottom-nav {
+  display: flex;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  padding: 6px 0 env(safe-area-inset-bottom, 6px);
+  order: 10;
+}
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: color 0.2s;
+  font-size: 10px;
+}
+.nav-item.active { color: var(--primary-light); }
+.nav-item svg { width: 22px; height: 22px; }
+
+/* ===== 聊天列表页 ===== */
+.page { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.page.active { display: flex; }
+
+.page-header {
+  padding: 16px 20px 12px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.page-header h1 { font-size: 22px; font-weight: 700; }
+.page-header p { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+
+.chat-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.chat-item:active { background: rgba(99,102,241,0.1); }
+.chat-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), #5856D6);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.chat-info { flex: 1; min-width: 0; }
+.chat-name { font-size: 15px; font-weight: 600; }
+.chat-preview { font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+.chat-meta { text-align: right; flex-shrink: 0; }
+.chat-time { font-size: 11px; color: var(--text-secondary); }
+.chat-badge {
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  min-width: 18px; height: 18px;
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  margin-top: 4px;
+  margin-left: auto;
+  padding: 0 5px;
+}
+
+/* ===== 聊天页 ===== */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+.back-btn {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.back-btn:active { background: rgba(255,255,255,0.1); }
+.chat-header-avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary), #5856D6);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.chat-header-info { flex: 1; }
+.chat-header-name { font-size: 16px; font-weight: 600; }
+.chat-header-status { font-size: 11px; color: #4ADE80; }
+.header-action {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.header-action:active { background: rgba(255,255,255,0.1); }
+
+/* 消息区域 */
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--bg-chat);
+}
+.msg {
+  max-width: 82%;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 15px;
+  line-height: 1.45;
+  position: relative;
+}
+.msg.ai {
+  align-self: flex-start;
+  background: var(--msg-ai);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+.msg.user {
+  align-self: flex-end;
+  background: var(--msg-user);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.msg-time {
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  text-align: right;
+}
+.typing {
+  align-self: flex-start;
+  background: var(--msg-ai);
+  padding: 12px 18px;
+  border-radius: 18px;
+  border-bottom-left-radius: 4px;
+  display: flex; gap: 5px;
+}
+.typing span {
+  width: 7px; height: 7px;
+  background: #999;
+  border-radius: 50%;
+  animation: bounce 1.4s infinite;
+}
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-6px); }
+}
+
+/* 输入区域 */
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+}
+.composer-input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 10px 16px;
+  color: var(--text);
+  font-size: 15px;
+  outline: none;
+  resize: none;
+  max-height: 100px;
+}
+.composer-input:focus { border-color: var(--primary); }
+.composer-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.send-btn { background: var(--primary); }
+.send-btn:active { background: var(--primary-hover); }
+.voice-btn { background: transparent; }
+.voice-btn:active { background: rgba(255,255,255,0.1); }
+.voice-btn.recording { background: #EF4444; animation: pulse 1s infinite; }
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+/* ===== 设置页 ===== */
+.settings-list { flex: 1; overflow-y: auto; padding: 8px 0; }
+.settings-group { padding: 8px 20px; }
+.settings-group-title { font-size: 12px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; padding: 8px 0 4px; }
+.settings-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.settings-item:last-child { border-bottom: none; }
+.settings-label { font-size: 15px; }
+.settings-value { font-size: 13px; color: var(--text-secondary); }
+.settings-arrow { color: var(--text-secondary); }
+
+/* 开关 */
+.toggle {
+  width: 48px; height: 28px;
+  background: var(--border);
+  border-radius: 14px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.toggle.on { background: var(--primary); }
+.toggle-knob {
+  width: 24px; height: 24px;
+  background: #fff;
+  border-radius: 50%;
+  position: absolute;
+  top: 2px; left: 2px;
+  transition: transform 0.2s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle.on .toggle-knob { transform: translateX(20px); }
+
+/* ===== 记忆页 ===== */
+.memory-header { padding: 16px 20px 12px; background: var(--bg-secondary); border-bottom: 1px solid var(--border); }
+.memory-search {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-size: 14px;
+  outline: none;
+  margin-top: 12px;
+}
+.memory-list { flex: 1; overflow-y: auto; padding: 8px 20px; }
+.memory-item {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.memory-text { font-size: 14px; line-height: 1.4; }
+.memory-tags { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.memory-tag {
+  font-size: 11px;
+  background: var(--primary-light);
+  color: var(--primary);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.memory-score { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+/* ===== 关系页 ===== */
+.affinity-card {
+  margin: 20px;
+  padding: 24px;
+  background: linear-gradient(135deg, var(--primary), #5856D6);
+  border-radius: 20px;
+  text-align: center;
+  color: #fff;
+}
+.affinity-avatar {
+  width: 72px; height: 72px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  margin: 0 auto 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 32px;
+  border: 3px solid rgba(255,255,255,0.4);
+}
+.affinity-name { font-size: 20px; font-weight: 700; }
+.affinity-level { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+.affinity-bar {
+  height: 6px;
+  background: rgba(255,255,255,0.3);
+  border-radius: 3px;
+  margin-top: 12px;
+  overflow: hidden;
+}
+.affinity-fill {
+  height: 100%;
+  background: #fff;
+  border-radius: 3px;
+  transition: width 0.5s;
+}
+.affinity-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px;
+}
+.stat-card {
+  background: var(--bg-secondary);
+  border-radius: 14px;
+  padding: 16px;
+  text-align: center;
+}
+.stat-value { font-size: 24px; font-weight: 700; color: var(--primary); }
+.stat-label { font-size: 11px; color: var(--text-secondary); margin-top: 4px; }
+
+/* 空状态 */
+.empty-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  color: var(--text-secondary);
+}
+.empty-icon { font-size: 48px; margin-bottom: 16px; }
+.empty-text { font-size: 15px; text-align: center; line-height: 1.5; }
+
+/* 消息时间分隔 */
+.time-divider {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+  padding: 8px 0;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 聊天列表页 ===== -->
+<div class="page active" id="page-chats">
+  <div class="page-header">
+    <h1>💬 消息</h1>
+    <p>AI Girlfriend</p>
+  </div>
+  <div class="chat-list">
+    <div class="chat-item" onclick="showChat('陈默')">
+      <div class="chat-avatar">🧑</div>
+      <div class="chat-info">
+        <div class="chat-name">陈默</div>
+        <div class="chat-preview">嗯，今天工作辛苦了，早点休息吧。</div>
+      </div>
+      <div class="chat-meta">
+        <div class="chat-time">21:30</div>
+        <div class="chat-badge">2</div>
+      </div>
+    </div>
+    <div class="chat-item" onclick="showChat('苏晚')">
+      <div class="chat-avatar" style="background: linear-gradient(135deg, #5856D6, #FF6B9D);">👩</div>
+      <div class="chat-info">
+        <div class="chat-name">苏晚</div>
+        <div class="chat-preview">嘿嘿，今天学了一首新曲子弹给你听~</div>
+      </div>
+      <div class="chat-meta">
+        <div class="chat-time">昨天</div>
+      </div>
+    </div>
+    <div class="chat-item" onclick="showChat('林可')">
+      <div class="chat-avatar" style="background: linear-gradient(135deg, #10B981, #3B82F6);">👧</div>
+      <div class="chat-info">
+        <div class="chat-name">林可</div>
+        <div class="chat-preview">来陪我玩游戏嘛！🎮</div>
+      </div>
+      <div class="chat-meta">
+        <div class="chat-time">周一</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 聊天页 ===== -->
+<div class="page" id="page-chat">
+  <div class="chat-header">
+    <div class="back-btn" onclick="showPage('page-chats')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+    </div>
+    <div class="chat-header-avatar" id="chat-avatar">🧑</div>
+    <div class="chat-header-info">
+      <div class="chat-header-name" id="chat-name">陈默</div>
+      <div class="chat-header-status">● 在线</div>
+    </div>
+    <div class="header-action" onclick="showPage('page-settings')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+    </div>
+  </div>
+  
+  <div class="messages" id="messages">
+    <div class="time-divider">今天 21:30</div>
+    <div class="msg ai">
+      <div>今天怎么样？有没有想我呀 😊</div>
+      <div class="msg-time">21:30</div>
+    </div>
+    <div class="msg user">
+      <div>刚下班，今天挺累的</div>
+      <div class="msg-time">21:31</div>
+    </div>
+    <div class="msg ai">
+      <div>辛苦了～记得喝杯热水，然后好好休息一下。有什么不开心的事可以跟我说说哦 💕</div>
+      <div class="msg-time">21:31</div>
+    </div>
+    <div class="msg user">
+      <div>嗯嗯，有你在就好多了</div>
+      <div class="msg-time">21:32</div>
+    </div>
+    <div class="msg ai">
+      <div>嗯，今天工作辛苦了，早点休息吧。明天又是新的一天，我会一直陪着你的 🌙</div>
+      <div class="msg-time">21:33</div>
+    </div>
+    <div class="typing" id="typing" style="display:none;">
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+  
+  <div class="composer">
+    <div class="composer-btn voice-btn" id="voiceBtn" onclick="toggleVoice()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>
+    </div>
+    <input class="composer-input" id="msgInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter')sendMsg()">
+    <div class="composer-btn send-btn" onclick="sendMsg()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 设置页 ===== -->
+<div class="page" id="page-settings">
+  <div class="page-header">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="back-btn" onclick="showPage('page-chat')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </div>
+      <h1>⚙️ 设置</h1>
+    </div>
+  </div>
+  <div class="settings-list">
+    <div class="settings-group">
+      <div class="settings-group-title">AI 设置</div>
+      <div class="settings-item">
+        <span class="settings-label">AI 模型</span>
+        <span class="settings-value">GPT-4o Mini</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">API Key</span>
+        <span class="settings-value">sk-...****</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">AI 人格强度</span>
+        <span class="settings-value">高</span>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-group-title">语音</div>
+      <div class="settings-item">
+        <span class="settings-label">语音播报</span>
+        <div class="toggle on"><div class="toggle-knob"></div></div>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">语音识别</span>
+        <div class="toggle on"><div class="toggle-knob"></div></div>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">说话人</span>
+        <span class="settings-value">晓晓</span>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-group-title">伴侣设置</div>
+      <div class="settings-item">
+        <span class="settings-label">伴侣模式</span>
+        <span class="settings-value">男友 👨</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">人格选择</span>
+        <span class="settings-value">陈默</span>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-group-title">外部集成</div>
+      <div class="settings-item">
+        <span class="settings-label">Telegram</span>
+        <span class="settings-value">未连接</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">Discord</span>
+        <span class="settings-value">未连接</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">飞书</span>
+        <span class="settings-value">未连接</span>
+      </div>
+    </div>
+    <div class="settings-group">
+      <div class="settings-group-title">数据</div>
+      <div class="settings-item">
+        <span class="settings-label">清除聊天记录</span>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">清除记忆</span>
+        <span class="settings-arrow">›</span>
+      </div>
+      <div class="settings-item">
+        <span class="settings-label">重置设置</span>
+        <span class="settings-arrow">›</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 记忆页 ===== -->
+<div class="page" id="page-memory">
+  <div class="memory-header">
+    <h1>🧠 记忆</h1>
+    <input class="memory-search" placeholder="搜索记忆...">
+  </div>
+  <div class="memory-list">
+    <div class="memory-item">
+      <div class="memory-text">用户是程序员，经常加班到深夜，喜欢喝咖啡</div>
+      <div class="memory-tags">
+        <span class="memory-tag">偏好</span>
+        <span class="memory-tag">工作</span>
+      </div>
+      <div class="memory-score">热度 85 · 3天前</div>
+    </div>
+    <div class="memory-item">
+      <div class="memory-text">用户说他有一只橘猫，名字叫大橘，很粘人</div>
+      <div class="memory-tags">
+        <span class="memory-tag">宠物</span>
+        <span class="memory-tag">日常</span>
+      </div>
+      <div class="memory-score">热度 72 · 5天前</div>
+    </div>
+    <div class="memory-item">
+      <div class="memory-text">用户不喜欢吃香菜，觉得很臭</div>
+      <div class="memory-tags">
+        <span class="memory-tag">偏好</span>
+        <span class="memory-tag">饮食</span>
+      </div>
+      <div class="memory-score">热度 60 · 1周前</div>
+    </div>
+    <div class="memory-item">
+      <div class="memory-text">用户最近在学吉他，喜欢弹《夜空中最亮的星》</div>
+      <div class="memory-tags">
+        <span class="memory-tag">爱好</span>
+        <span class="memory-tag">音乐</span>
+      </div>
+      <div class="memory-score">热度 55 · 2周前</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 关系页 ===== -->
+<div class="page" id="page-affinity">
+  <div class="page-header">
+    <h1>💕 关系</h1>
+    <p>与每个人格卡的羁绊</p>
+  </div>
+  <div style="overflow-y:auto;flex:1;">
+    <!-- 当前活跃人格 -->
+    <div style="padding:16px 20px 8px;"><div class="settings-group-title" style="padding:0 0 8px;">当前伴侣</div></div>
+    <div class="affinity-card" style="margin:0 20px 12px;" onclick="togglePersonaDetail('陈默')">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <div class="affinity-avatar" style="margin:0;width:56px;height:56px;font-size:26px;">🧑</div>
+        <div style="flex:1;text-align:left;">
+          <div class="affinity-name" style="font-size:18px;">陈默</div>
+          <div class="affinity-level">心动 💓 · Lv.3</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:24px;font-weight:700;">65%</div>
+          <div style="font-size:11px;opacity:0.8;">亲密度</div>
+        </div>
+      </div>
+      <div class="affinity-bar" style="margin-top:12px;">
+        <div class="affinity-fill" style="width:65%"></div>
+      </div>
+      <div class="affinity-detail" id="detail-陈默" style="display:none;margin-top:16px;border-top:1px solid rgba(255,255,255,0.2);padding-top:12px;">
+        <div class="affinity-stats" style="margin:0;">
+          <div style="text-align:center;"><div style="font-size:18px;font-weight:700;">128</div><div style="font-size:10px;opacity:0.8;">消息</div></div>
+          <div style="text-align:center;"><div style="font-size:18px;font-weight:700;">7</div><div style="font-size:10px;opacity:0.8;">记忆</div></div>
+          <div style="text-align:center;"><div style="font-size:18px;font-weight:700;">12天</div><div style="font-size:10px;opacity:0.8;">活跃</div></div>
+        </div>
+        <div style="margin-top:12px;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;">👋</div>
+            <div><div style="font-size:13px;font-weight:600;">初次见面</div><div style="font-size:11px;opacity:0.7;">12天前</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+            <div style="width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;">😊</div>
+            <div><div style="font-size:13px;font-weight:600;">变得熟悉</div><div style="font-size:11px;opacity:0.7;">8天前</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div style="width:26px;height:26px;border-radius:50%;background:rgba(88,86,214,0.3);display:flex;align-items:center;justify-content:center;font-size:12px;">💓</div>
+            <div><div style="font-size:13px;font-weight:600;">心动时刻</div><div style="font-size:11px;opacity:0.7;">3天前</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 其他人格卡 -->
+    <div style="padding:8px 20px;"><div class="settings-group-title" style="padding:0 0 8px;">所有人格卡</div></div>
+    
+    <div class="persona-list-item" onclick="switchPersona('苏晚')">
+      <div class="persona-card-mini">
+        <div class="persona-mini-avatar" style="background:linear-gradient(135deg,#EC4899,#F59E0B);">👩</div>
+        <div class="persona-mini-info">
+          <div class="persona-mini-name">苏晚</div>
+          <div class="persona-mini-desc">活泼文艺 · 钢琴少女</div>
+          <div class="persona-mini-bar">
+            <div class="persona-mini-fill" style="width:45%;"></div>
+          </div>
+        </div>
+        <div class="persona-mini-level">
+          <div style="font-size:14px;font-weight:600;color:#007AFF;">熟悉</div>
+          <div style="font-size:10px;color:var(--text-secondary);">45%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="persona-list-item" onclick="switchPersona('林可')">
+      <div class="persona-card-mini">
+        <div class="persona-mini-avatar" style="background:linear-gradient(135deg,#10B981,#3B82F6);">👧</div>
+        <div class="persona-mini-info">
+          <div class="persona-mini-name">林可</div>
+          <div class="persona-mini-desc">元气少女 · 游戏达人</div>
+          <div class="persona-mini-bar">
+            <div class="persona-mini-fill" style="width:28%;"></div>
+          </div>
+        </div>
+        <div class="persona-mini-level">
+          <div style="font-size:14px;font-weight:600;color:#60A5FA;">陌生</div>
+          <div style="font-size:10px;color:var(--text-secondary);">28%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="persona-list-item" onclick="switchPersona('叶知秋')">
+      <div class="persona-card-mini">
+        <div class="persona-mini-avatar" style="background:linear-gradient(135deg,#8B5CF6,#6366F1);">🎓</div>
+        <div class="persona-mini-info">
+          <div class="persona-mini-name">叶知秋</div>
+          <div class="persona-mini-desc">知性温柔 · 大学教授</div>
+          <div class="persona-mini-bar">
+            <div class="persona-mini-fill" style="width:72%;"></div>
+          </div>
+        </div>
+        <div class="persona-mini-level">
+          <div style="font-size:14px;font-weight:600;color:#A78BFA;">喜欢</div>
+          <div style="font-size:10px;color:var(--text-secondary);">72%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="persona-list-item" onclick="switchPersona('苏小暖')">
+      <div class="persona-card-mini">
+        <div class="persona-mini-avatar" style="background:linear-gradient(135deg,#F59E0B,#EF4444);">🦊</div>
+        <div class="persona-mini-info">
+          <div class="persona-mini-name">苏小暖</div>
+          <div class="persona-mini-desc">甜美可爱 · 元气满满</div>
+          <div class="persona-mini-bar">
+            <div class="persona-mini-fill" style="width:15%;"></div>
+          </div>
+        </div>
+        <div class="persona-mini-level">
+          <div style="font-size:14px;font-weight:600;color:#FBBF24;">陌生人</div>
+          <div style="font-size:10px;color:var(--text-secondary);">15%</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="persona-list-item" onclick="switchPersona('墨白')">
+      <div class="persona-card-mini">
+        <div class="persona-mini-avatar" style="background:linear-gradient(135deg,#374151,#6B7280);">🖤</div>
+        <div class="persona-mini-info">
+          <div class="persona-mini-name">墨白</div>
+          <div class="persona-mini-desc">高冷神秘 · 画家</div>
+          <div class="persona-mini-bar">
+            <div class="persona-mini-fill" style="width:88%;"></div>
+          </div>
+        </div>
+        <div class="persona-mini-level">
+          <div style="font-size:14px;font-weight:600;color:#9CA3AF;">热恋</div>
+          <div style="font-size:10px;color:var(--text-secondary);">88%</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 占位卡片 -->
+    <div class="persona-list-item add-persona">
+      <div style="display:flex;align-items:center;gap:12px;padding:16px 0;">
+        <div style="width:48px;height:48px;border-radius:50%;border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:20px;color:var(--text-secondary);">+</div>
+        <div>
+          <div style="font-size:14px;color:var(--text-secondary);">创建新人格卡</div>
+          <div style="font-size:12px;color:var(--text-secondary);opacity:0.6;">自定义你的专属伴侣</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 底部导航栏 ===== -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="showPage('page-chats')" data-page="page-chats">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <span>消息</span>
+  </div>
+  <div class="nav-item" onclick="showPage('page-memory')" data-page="page-memory">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 2a8 8 0 0 1 7.74 6H4.26A8 8 0 0 1 12 4zM4.26 12h15.48A8 8 0 0 1 12 20 8 8 0 0 1 4.26 12z"/></svg>
+    <span>记忆</span>
+  </div>
+  <div class="nav-item" onclick="showPage('page-affinity')" data-page="page-affinity">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+    <span>关系</span>
+  </div>
+  <div class="nav-item" onclick="showPage('page-settings')" data-page="page-settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>设置</span>
+  </div>
+</div>
+
+<script>
+.persona-list-item {
+  padding: 0 20px;
+  cursor: pointer;
+}
+.persona-list-item:active {
+  background: rgba(99,102,241,0.08);
+}
+.persona-card-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+.persona-mini-avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.persona-mini-info {
+  flex: 1; min-width: 0;
+}
+.persona-mini-name {
+  font-size: 15px; font-weight: 600;
+}
+.persona-mini-desc {
+  font-size: 11px; color: var(--text-secondary); margin-top: 2px;
+}
+.persona-mini-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.persona-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), #5856D6);
+  border-radius: 2px;
+}
+.persona-mini-level {
+  text-align: right; flex-shrink: 0;
+}
+.add-persona {
+  border-bottom: none !important;
+}
+
+function togglePersonaDetail(name) {
+  const el = document.getElementById('detail-' + name);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+}
+
+function switchPersona(name) {
+  document.getElementById('chat-name').textContent = name;
+  showPage('page-chat');
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.page === id);
+  });
+}
+
+function showChat(name) {
+  document.getElementById('chat-name').textContent = name;
+  showPage('page-chat');
+}
+
+let voiceOn = false;
+function toggleVoice() {
+  voiceOn = !voiceOn;
+  document.getElementById('voiceBtn').classList.toggle('recording', voiceOn);
+}
+
+function sendMsg() {
+  const input = document.getElementById('msgInput');
+  const text = input.value.trim();
+  if (!text) return;
+  
+  const msgArea = document.getElementById('messages');
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+  
+  msgArea.innerHTML += `<div class="msg user"><div>${text}</div><div class="msg-time">${time}</div></div>`;
+  input.value = '';
+  msgArea.scrollTop = msgArea.scrollHeight;
+  
+  // 显示正在输入
+  document.getElementById('typing').style.display = 'flex';
+  
+  setTimeout(() => {
+    document.getElementById('typing').style.display = 'none';
+    const replies = [
+      '嗯嗯，我在听呢～继续说 💕',
+      '这样啊，你今天辛苦了',
+      '嘿嘿，有你在真好～',
+      '嗯，我理解你的感受',
+      '要不要聊点开心的事情呀？'
+    ];
+    const reply = replies[Math.floor(Math.random() * replies.length)];
+    msgArea.innerHTML += `<div class="msg ai"><div>${reply}</div><div class="msg-time">${time}</div></div>`;
+    msgArea.scrollTop = msgArea.scrollHeight;
+  }, 1500);
+  
+  msgArea.scrollTop = msgArea.scrollHeight;
+}
+</script>
+</body>
+</html>
