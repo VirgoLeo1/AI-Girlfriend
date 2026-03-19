@@ -78,43 +78,40 @@
 
 ---
 
-## 🚀 本地开发
+## 📖 使用方法
 
 ### 桌面版
 
-```bash
-# 安装依赖
-npm install
-
-# 开发模式
-npm run dev
-
-# 构建 Tauri 应用
-npm run tauri build
-```
+1. 下载 `.exe` 安装包，双击安装，或下载 `.zip` / `.7z` 便携版解压后运行 `AI-Girlfriend.exe`
+2. 首次启动进入设置页面，配置 **AI 后端**
+3. 选择预设 API（OpenAI / DeepSeek / 通义千问 / 智谱GLM / Moonshot / NVIDIA / Ollama）或填入自定义 API 地址
+4. 输入 **API Key**，保存设置
+5. 返回聊天页面，选择或创建一个对话，开始聊天
 
 ### 手机版
 
-```bash
-cd mobile-standalone
+1. 下载 `.apk` 文件，传到手机安装（需允许「安装未知来源应用」）
+2. 打开 APP，进入设置配置 AI 后端和 API Key
+3. 开始聊天
 
-# 安装依赖
-npm install
+### 常用操作
 
-# 开发模式
-npm run dev
+| 操作 | 桌面版 | 手机版 |
+|------|--------|--------|
+| 新建对话 | 点击左上角 ➕ | 点击左上角 ➕ |
+| 删除对话 | 右键菜单 | 左滑删除 |
+| 置顶对话 | 右键菜单 | 左滑置顶 |
+| 切换角色 | 点击角色名 → 预设 | 设置 → 预设 |
+| 换主题 | 设置 → 主题 | 设置 → 主题 |
+| 查看记忆 | 左侧栏「记忆」 | Tab「记忆」 |
+| 查看关系 | 顶部栏关系图标 | 关系页面 |
 
-# 构建 Android APK
-npx capacitor sync android
-# 用 Android Studio 打开 android/ 目录 → Build
-```
+### 配置说明
 
-### 构建安装包
-
-```bash
-# Inno Setup 打包 (需要安装 Inno Setup 6)
-installer/build-installer.bat
-```
+- **API Key**：在对应 AI 平台申请，如 [platform.openai.com](https://platform.openai.com)、[platform.deepseek.com](https://platform.deepseek.com) 等
+- **Temperature**：控制回复随机性，0.2=严谨，0.8=有创意，默认 0.7
+- **Max Tokens**：最大回复长度，默认 2048
+- **System Prompt**：设定 AI 的人格、背景、说话风格
 
 ---
 
